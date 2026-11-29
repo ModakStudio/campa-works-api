@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use diesel::prelude::*;
 
 use crate::{
+    dto::course_assignment::CourseAssignmentQueryResult,
     models::{
         course::Course,
         course_assignment::{CourseAssignment, NewCourseAssignment},
@@ -57,19 +58,7 @@ impl CourseAssignmentRepository {
     pub fn find_all(
         conn: &mut PgConnection,
         params: &HashMap<String, String>,
-    ) -> QueryResult<
-        Vec<(
-            CourseAssignment,
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-            Professor,
-            User,
-        )>,
-    > {
+    ) -> QueryResult<Vec<CourseAssignmentQueryResult>> {
         let mut query = course_assignment::table
             .inner_join(
                 course::table.inner_join(
@@ -105,19 +94,7 @@ impl CourseAssignmentRepository {
         conn: &mut PgConnection,
         professor_id: i64,
         semester_id: i64,
-    ) -> QueryResult<
-        Vec<(
-            CourseAssignment,
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-            Professor,
-            User,
-        )>,
-    > {
+    ) -> QueryResult<Vec<CourseAssignmentQueryResult>> {
         course_assignment::table
             .inner_join(
                 course::table.inner_join(
@@ -150,17 +127,7 @@ impl CourseAssignmentRepository {
     pub fn find_by_id(
         conn: &mut PgConnection,
         course_assignment_id: i64,
-    ) -> QueryResult<(
-        CourseAssignment,
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-        Professor,
-        User,
-    )> {
+    ) -> QueryResult<CourseAssignmentQueryResult> {
         course_assignment::table
             .inner_join(
                 course::table.inner_join(

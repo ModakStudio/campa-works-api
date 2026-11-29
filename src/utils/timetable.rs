@@ -1,12 +1,11 @@
 use diesel::PgConnection;
 
 use crate::{
+    dto::course::CourseQueryResult,
     error::app_error::AppError,
     models::{
-        course::Course, course_assignment::NewCourseAssignment,
-        course_curriculum::CourseCurriculum, curriculum::Curriculum, enums::QuotaType,
-        major::Major, master_course::MasterCourse, professor::Professor, semester::Semester,
-        user::User,
+        course_assignment::NewCourseAssignment, enums::QuotaType, professor::Professor,
+        semester::Semester, user::User,
     },
     repository::{
         course_assignment_repository::CourseAssignmentRepository,
@@ -25,14 +24,7 @@ use crate::{
 /// Returns `AppError::DatabaseError` if a database lookup fails.
 pub fn init_hungarian_matrix(
     conn: &mut PgConnection,
-    courses: &[(
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-    )],
+    courses: &[CourseQueryResult],
     professors: &[(Professor, User, Semester)],
 ) -> Result<Vec<Vec<i32>>, AppError> {
     let mut hungarian_matrix = vec![vec![0; courses.len()]; professors.len()];
@@ -221,14 +213,7 @@ fn get_remaining_professor_quota(
 
 fn apply_hungarian_assignments(
     conn: &mut PgConnection,
-    courses: &mut Vec<(
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-    )>,
+    courses: &mut Vec<CourseQueryResult>,
     professors: &mut Vec<(Professor, User, Semester)>,
     hungarian_matrix: &mut Vec<Vec<i32>>,
     semester_id: i64,
@@ -276,14 +261,7 @@ fn apply_hungarian_assignments(
 
 pub fn execute_round(
     conn: &mut PgConnection,
-    courses: &mut Vec<(
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-    )>,
+    courses: &mut Vec<CourseQueryResult>,
     professors: &mut Vec<(Professor, User, Semester)>,
     hungarian_matrix: &mut Vec<Vec<i32>>,
     semester_id: i64,
@@ -305,14 +283,7 @@ pub fn execute_round(
 
 pub fn execute_until_exhausted(
     conn: &mut PgConnection,
-    courses: &mut Vec<(
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-    )>,
+    courses: &mut Vec<CourseQueryResult>,
     professors: &mut Vec<(Professor, User, Semester)>,
     hungarian_matrix: &mut Vec<Vec<i32>>,
     semester_id: i64,

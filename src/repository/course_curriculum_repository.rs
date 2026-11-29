@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use diesel::prelude::*;
 
 use crate::{
+    dto::course_curriculum::CourseCurriculumQueryResult,
     models::{
         course_curriculum::{CourseCurriculum, NewCourseCurriculum},
         curriculum::Curriculum,
@@ -60,7 +61,7 @@ impl CourseCurriculumRepository {
     pub fn find_all(
         conn: &mut PgConnection,
         params: &HashMap<String, String>,
-    ) -> QueryResult<Vec<(CourseCurriculum, MasterCourse, Curriculum, Semester, Major)>> {
+    ) -> QueryResult<Vec<CourseCurriculumQueryResult>> {
         let mut query = course_curriculum::table
             .inner_join(master_course::table)
             .inner_join(
@@ -85,7 +86,7 @@ impl CourseCurriculumRepository {
     pub fn find_by_id(
         conn: &mut PgConnection,
         course_curriculum_id: i64,
-    ) -> QueryResult<(CourseCurriculum, MasterCourse, Curriculum, Semester, Major)> {
+    ) -> QueryResult<CourseCurriculumQueryResult> {
         course_curriculum::table
             .inner_join(master_course::table)
             .inner_join(
@@ -107,7 +108,7 @@ impl CourseCurriculumRepository {
     pub fn find_by_curriculum_id(
         conn: &mut PgConnection,
         curriculum_id: i64,
-    ) -> QueryResult<Vec<(CourseCurriculum, MasterCourse, Curriculum, Semester, Major)>> {
+    ) -> QueryResult<Vec<CourseCurriculumQueryResult>> {
         course_curriculum::table
             .inner_join(master_course::table)
             .inner_join(

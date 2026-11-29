@@ -22,23 +22,17 @@ pub struct CoursePreferenceBookmarkResponse {
     pub master_course: MasterCourseResponse,
 }
 
-impl
-    From<(
-        CoursePreferenceBookmark,
-        Professor,
-        User,
-        Semester,
-        MasterCourse,
-    )> for CoursePreferenceBookmarkResponse
-{
+pub type CoursePreferenceBookmarkQueryResult = (
+    CoursePreferenceBookmark,
+    Professor,
+    User,
+    Semester,
+    MasterCourse,
+);
+
+impl From<CoursePreferenceBookmarkQueryResult> for CoursePreferenceBookmarkResponse {
     fn from(
-        (bookmark, professor, user, semester, master_course): (
-            CoursePreferenceBookmark,
-            Professor,
-            User,
-            Semester,
-            MasterCourse,
-        ),
+        (bookmark, professor, user, semester, master_course): CoursePreferenceBookmarkQueryResult,
     ) -> Self {
         Self {
             id: bookmark.id,

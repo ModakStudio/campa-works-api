@@ -52,25 +52,18 @@ pub struct CourseResponse {
     pub participant: i32,
 }
 
-impl
-    From<(
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-    )> for CourseResponse
-{
+pub type CourseQueryResult = (
+    Course,
+    CourseCurriculum,
+    MasterCourse,
+    Curriculum,
+    Semester,
+    Major,
+);
+
+impl From<CourseQueryResult> for CourseResponse {
     fn from(
-        (course, course_curriculum, master_course, curriculum, semester, major): (
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-        ),
+        (course, course_curriculum, master_course, curriculum, semester, major): CourseQueryResult,
     ) -> Self {
         Self {
             id: course.id,

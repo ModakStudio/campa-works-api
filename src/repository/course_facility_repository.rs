@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use diesel::prelude::*;
 
 use crate::{
+    dto::course_facility::CourseFacilityQueryResult,
     models::{
         course_facility::{CourseFacility, NewCourseFacility},
         enums::*,
@@ -48,7 +49,7 @@ impl CourseFacilityRepository {
     pub fn find_all(
         conn: &mut PgConnection,
         params: &HashMap<String, String>,
-    ) -> QueryResult<Vec<(CourseFacility, MasterCourse, Facility)>> {
+    ) -> QueryResult<Vec<CourseFacilityQueryResult>> {
         let mut query = course_facility::table
             .inner_join(master_course::table)
             .inner_join(facility::table)
@@ -67,7 +68,7 @@ impl CourseFacilityRepository {
     pub fn find_by_id(
         conn: &mut PgConnection,
         course_facility_id: i64,
-    ) -> QueryResult<(CourseFacility, MasterCourse, Facility)> {
+    ) -> QueryResult<CourseFacilityQueryResult> {
         course_facility::table
             .inner_join(master_course::table)
             .inner_join(facility::table)

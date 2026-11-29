@@ -27,17 +27,12 @@ pub struct CourseCurriculumResponse {
     pub course_category: CourseCategory,
 }
 
-impl From<(CourseCurriculum, MasterCourse, Curriculum, Semester, Major)>
-    for CourseCurriculumResponse
-{
+pub type CourseCurriculumQueryResult =
+    (CourseCurriculum, MasterCourse, Curriculum, Semester, Major);
+
+impl From<CourseCurriculumQueryResult> for CourseCurriculumResponse {
     fn from(
-        (course_curriculum, master_course, curriculum, semester, major): (
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-        ),
+        (course_curriculum, master_course, curriculum, semester, major): CourseCurriculumQueryResult,
     ) -> Self {
         Self {
             id: course_curriculum.id,

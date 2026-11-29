@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use diesel::prelude::*;
 
 use crate::{
+    dto::curriculum::CurriculumQueryResult,
     models::{
         curriculum::{Curriculum, NewCurriculum},
         enums::*,
@@ -55,7 +56,7 @@ impl CurriculumRepository {
     pub fn find_all(
         conn: &mut PgConnection,
         params: &HashMap<String, String>,
-    ) -> QueryResult<Vec<(Curriculum, Semester, Major)>> {
+    ) -> QueryResult<Vec<CurriculumQueryResult>> {
         let mut query = curriculum::table
             .inner_join(semester::table)
             .inner_join(major::table)
@@ -74,7 +75,7 @@ impl CurriculumRepository {
     pub fn find_by_id(
         conn: &mut PgConnection,
         curriculum_id: i64,
-    ) -> QueryResult<(Curriculum, Semester, Major)> {
+    ) -> QueryResult<CurriculumQueryResult> {
         curriculum::table
             .inner_join(semester::table)
             .inner_join(major::table)
@@ -92,7 +93,7 @@ impl CurriculumRepository {
         semester_id: i64,
         major_id: i64,
         grade: i32,
-    ) -> QueryResult<(Curriculum, Semester, Major)> {
+    ) -> QueryResult<CurriculumQueryResult> {
         curriculum::table
             .inner_join(semester::table)
             .inner_join(major::table)

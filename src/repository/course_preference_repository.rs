@@ -2,6 +2,7 @@ use diesel::prelude::*;
 use std::collections::HashMap;
 
 use crate::{
+    dto::course_preference::CoursePreferenceQueryResult,
     models::{
         course::Course,
         course_curriculum::CourseCurriculum,
@@ -63,19 +64,7 @@ impl CoursePreferenceRepository {
     pub fn find_all(
         conn: &mut PgConnection,
         params: &HashMap<String, String>,
-    ) -> QueryResult<
-        Vec<(
-            CoursePreference,
-            Professor,
-            User,
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-        )>,
-    > {
+    ) -> QueryResult<Vec<CoursePreferenceQueryResult>> {
         let mut query = course_preference::table
             .inner_join(professor::table.inner_join(users::table))
             .inner_join(
@@ -111,19 +100,7 @@ impl CoursePreferenceRepository {
         conn: &mut PgConnection,
         professor_id: i64,
         course_id: i64,
-    ) -> QueryResult<
-        Vec<(
-            CoursePreference,
-            Professor,
-            User,
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-        )>,
-    > {
+    ) -> QueryResult<Vec<CoursePreferenceQueryResult>> {
         course_preference::table
             .inner_join(professor::table.inner_join(users::table))
             .inner_join(
@@ -156,17 +133,7 @@ impl CoursePreferenceRepository {
     pub fn find_by_id(
         conn: &mut PgConnection,
         course_preference_id: i64,
-    ) -> QueryResult<(
-        CoursePreference,
-        Professor,
-        User,
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-    )> {
+    ) -> QueryResult<CoursePreferenceQueryResult> {
         course_preference::table
             .inner_join(professor::table.inner_join(users::table))
             .inner_join(
