@@ -259,7 +259,7 @@ fn apply_hungarian_assignments(
     Ok(())
 }
 
-pub fn execute_round(
+fn execute_round(
     conn: &mut PgConnection,
     courses: &mut Vec<CourseQueryResult>,
     professors: &mut Vec<(Professor, User, Semester)>,
