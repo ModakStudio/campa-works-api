@@ -277,10 +277,6 @@ pub fn execute_round(
     let courses_len = courses.len();
     let professors_len = professors.len();
 
-    if courses_len == 0 || professors_len == 0 {
-        return Ok(());
-    }
-
     minimize_hungarian_matrix(hungarian_matrix, courses_len, professors_len);
 
     loop {
