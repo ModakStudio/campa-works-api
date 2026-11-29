@@ -25,15 +25,15 @@ use crate::{
 /// Returns `AppError::DatabaseError` if a database lookup fails.
 pub fn init_hungarian_matrix(
     conn: &mut PgConnection,
-    courses: &Vec<(
+    courses: &[(
         Course,
         CourseCurriculum,
         MasterCourse,
         Curriculum,
         Semester,
         Major,
-    )>,
-    professors: &Vec<(Professor, User, Semester)>,
+    )],
+    professors: &[(Professor, User, Semester)],
 ) -> Result<Vec<Vec<i32>>, AppError> {
     let mut hungarian_matrix = vec![vec![0; courses.len()]; professors.len()];
     for (row_idx, (professor, _, _)) in professors.iter().enumerate() {
