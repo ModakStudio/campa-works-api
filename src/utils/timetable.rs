@@ -20,7 +20,7 @@ use crate::{
 /// Initializes a cost matrix of professor-course assignment priorities for the Hungarian algorithm.
 ///
 /// Rows represent professors and columns represent courses.
-/// If a professor has a preference for a course, its priority is used.
+/// If a professor has a preference for a course, its priority is used as the cost (lower is better).
 /// Otherwise, the cost is `8` if the professor is in the course's master-course pool, or `9` if not.
 /// Returns `AppError::DatabaseError` if a database lookup fails.
 pub fn init_hungarian_matrix(
@@ -63,7 +63,7 @@ pub fn init_hungarian_matrix(
                             professor.id,
                             master_course_id,
                         )
-                        .unwrap()
+                        .map_err(|_| AppError::DatabaseError)?
                         .is_empty()
                         {
                             9
@@ -78,44 +78,112 @@ pub fn init_hungarian_matrix(
     Ok(hungarian_matrix)
 }
 
-fn minimize_hungarian_matrix(
-    hungarian_matrix: &mut Vec<Vec<i32>>,
-    courses_len: usize,
-    professors_len: usize,
-) {
-    if courses_len == 0 || professors_len == 0 {
-        return;
+/// Returns the minimum-cost one-to-one matching for a rectangular professor-course matrix.
+///
+/// The Hungarian implementation requires no more rows than columns. If there are more
+/// professors than courses, the matrix is viewed transposed so every course is matched once
+/// and each professor is still matched at most once.
+fn hungarian_assignment(cost_matrix: &[Vec<i32>]) -> Vec<(usize, usize)> {
+    let row_count = cost_matrix.len();
+    if row_count == 0 {
+        return Vec::new();
     }
 
-    for row in hungarian_matrix.iter_mut().take(professors_len) {
-        let min_value = *row.iter().take(courses_len).min().unwrap();
-        for value in row.iter_mut().take(courses_len) {
-            *value -= min_value;
-        }
+    let column_count = cost_matrix[0].len();
+    if column_count == 0 || cost_matrix.iter().any(|row| row.len() != column_count) {
+        return Vec::new();
     }
-    for col_idx in 0..courses_len {
-        let min_value = hungarian_matrix
-            .iter()
-            .map(|row| row[col_idx])
-            .min()
-            .unwrap();
-        for row_idx in 0..professors_len {
-            hungarian_matrix[row_idx][col_idx] -= min_value;
-        }
-    }
-}
 
-fn get_zero_idx_vec(
-    hungarian_matrix: &Vec<Vec<i32>>,
-    professors_len: usize,
-    col_idx: usize,
-) -> Vec<usize> {
-    hungarian_matrix
-        .iter()
-        .take(professors_len)
-        .enumerate()
-        .filter_map(|(row_idx, row)| (row[col_idx] == 0).then_some(row_idx))
-        .collect()
+    let transposed = row_count > column_count;
+    let (assignment_rows, assignment_columns) = if transposed {
+        (column_count, row_count)
+    } else {
+        (row_count, column_count)
+    };
+    let cost = |row: usize, column: usize| -> i64 {
+        if transposed {
+            i64::from(cost_matrix[column][row])
+        } else {
+            i64::from(cost_matrix[row][column])
+        }
+    };
+
+    // `row_to_column[row]` stores the selected column for a 1-based row index.
+    let mut row_potential = vec![0_i64; assignment_rows + 1];
+    let mut column_potential = vec![0_i64; assignment_columns + 1];
+    let mut column_to_row = vec![0_usize; assignment_columns + 1];
+    let mut previous_column = vec![0_usize; assignment_columns + 1];
+    let infinity = i64::MAX / 4;
+
+    for row in 1..=assignment_rows {
+        column_to_row[0] = row;
+        let mut current_column = 0;
+        let mut min_reduced_cost = vec![infinity; assignment_columns + 1];
+        let mut used = vec![false; assignment_columns + 1];
+
+        loop {
+            used[current_column] = true;
+            let current_row = column_to_row[current_column];
+            let mut delta = infinity;
+            let mut next_column = 0;
+
+            for column in 1..=assignment_columns {
+                if used[column] {
+                    continue;
+                }
+
+                let reduced_cost = cost(current_row - 1, column - 1)
+                    - row_potential[current_row]
+                    - column_potential[column];
+                if reduced_cost < min_reduced_cost[column] {
+                    min_reduced_cost[column] = reduced_cost;
+                    previous_column[column] = current_column;
+                }
+                if min_reduced_cost[column] < delta {
+                    delta = min_reduced_cost[column];
+                    next_column = column;
+                }
+            }
+
+            for column in 0..=assignment_columns {
+                if used[column] {
+                    row_potential[column_to_row[column]] += delta;
+                    column_potential[column] -= delta;
+                } else {
+                    min_reduced_cost[column] -= delta;
+                }
+            }
+            current_column = next_column;
+            if column_to_row[current_column] == 0 {
+                break;
+            }
+        }
+
+        loop {
+            let prior_column = previous_column[current_column];
+            column_to_row[current_column] = column_to_row[prior_column];
+            current_column = prior_column;
+            if current_column == 0 {
+                break;
+            }
+        }
+    }
+
+    let mut assignments = Vec::with_capacity(assignment_rows);
+    for column in 1..=assignment_columns {
+        let row = column_to_row[column];
+        if row == 0 {
+            continue;
+        }
+        let pair = if transposed {
+            (column - 1, row - 1)
+        } else {
+            (row - 1, column - 1)
+        };
+        assignments.push(pair);
+    }
+    assignments.sort_unstable();
+    assignments
 }
 
 fn get_remaining_professor_quota(
@@ -151,7 +219,7 @@ fn get_remaining_professor_quota(
         })
 }
 
-fn execute_shallow(
+fn apply_hungarian_assignments(
     conn: &mut PgConnection,
     courses: &mut Vec<(
         Course,
@@ -164,100 +232,46 @@ fn execute_shallow(
     professors: &mut Vec<(Professor, User, Semester)>,
     hungarian_matrix: &mut Vec<Vec<i32>>,
     semester_id: i64,
-) -> Result<bool, AppError> {
-    let mut is_changed = false;
+    assignments: &[(usize, usize)],
+) -> Result<(), AppError> {
+    let mut exhausted_professor_rows = Vec::new();
 
-    let mut col_idx = 0;
-    while col_idx < courses.len() {
-        let zero_idx_vec = get_zero_idx_vec(hungarian_matrix, professors.len(), col_idx);
-        if zero_idx_vec.len() == 1 {
-            let row_idx = zero_idx_vec[0];
+    // Persist the complete one-to-one matching before mutating any matrix indices.
+    for &(professor_row, course_column) in assignments {
+        CourseAssignmentRepository::create(
+            conn,
+            &NewCourseAssignment {
+                course_id: courses[course_column].0.id,
+                professor_id: professors[professor_row].0.id,
+            },
+        )
+        .map_err(|_| AppError::DatabaseError)?;
 
-            CourseAssignmentRepository::create(
-                conn,
-                &NewCourseAssignment {
-                    course_id: courses[col_idx].0.id,
-                    professor_id: professors[row_idx].0.id,
-                },
-            )
-            .map_err(|_| AppError::DatabaseError)?;
-
-            if get_remaining_professor_quota(conn, professors[row_idx].0.id, semester_id)? <= 0 {
-                professors.remove(row_idx);
-                hungarian_matrix.remove(row_idx);
-            }
-            courses.remove(col_idx);
-            for row in hungarian_matrix.iter_mut() {
-                row.remove(col_idx);
-            }
-
-            is_changed = true;
-        } else {
-            col_idx += 1;
+        if get_remaining_professor_quota(conn, professors[professor_row].0.id, semester_id)? <= 0 {
+            exhausted_professor_rows.push(professor_row);
         }
     }
 
-    Ok(is_changed)
-}
-
-fn execute_deep(
-    conn: &mut PgConnection,
-    courses: &mut Vec<(
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-    )>,
-    professors: &mut Vec<(Professor, User, Semester)>,
-    hungarian_matrix: &mut Vec<Vec<i32>>,
-    semester_id: i64,
-) -> Result<bool, AppError> {
-    // Resolve the most constrained ambiguous course first. When courses have
-    // the same number of zero-cost professors, prefer a professor with fewer
-    // other zero-cost course options so their alternatives remain available.
-    let candidate = (0..courses.len())
-        .filter_map(|col_idx| {
-            let zero_idx_vec = get_zero_idx_vec(hungarian_matrix, professors.len(), col_idx);
-            (zero_idx_vec.len() > 1).then_some((col_idx, zero_idx_vec))
-        })
-        .min_by_key(|(_, zero_idx_vec)| zero_idx_vec.len());
-
-    let Some((col_idx, zero_idx_vec)) = candidate else {
-        return Ok(false);
-    };
-
-    let row_idx = zero_idx_vec
-        .into_iter()
-        .min_by_key(|&row_idx| {
-            hungarian_matrix[row_idx]
-                .iter()
-                .filter(|&&cost| cost == 0)
-                .count()
-        })
-        .expect("an ambiguous course must have at least two zero-cost professors");
-
-    CourseAssignmentRepository::create(
-        conn,
-        &NewCourseAssignment {
-            course_id: courses[col_idx].0.id,
-            professor_id: professors[row_idx].0.id,
-        },
-    )
-    .map_err(|_| AppError::DatabaseError)?;
-
-    if get_remaining_professor_quota(conn, professors[row_idx].0.id, semester_id)? <= 0 {
-        professors.remove(row_idx);
-        hungarian_matrix.remove(row_idx);
+    // Remove assigned courses and exhausted professors in descending order so the
+    // remaining indices continue to refer to the same rows and columns.
+    let mut assigned_course_columns: Vec<_> =
+        assignments.iter().map(|&(_, column)| column).collect();
+    assigned_course_columns.sort_unstable_by(|left, right| right.cmp(left));
+    for column in assigned_course_columns {
+        courses.remove(column);
+        for row in hungarian_matrix.iter_mut() {
+            row.remove(column);
+        }
     }
 
-    courses.remove(col_idx);
-    for row in hungarian_matrix.iter_mut() {
-        row.remove(col_idx);
+    exhausted_professor_rows.sort_unstable_by(|left, right| right.cmp(left));
+    exhausted_professor_rows.dedup();
+    for row in exhausted_professor_rows {
+        professors.remove(row);
+        hungarian_matrix.remove(row);
     }
 
-    Ok(true)
+    Ok(())
 }
 
 pub fn execute_round(
@@ -274,22 +288,19 @@ pub fn execute_round(
     hungarian_matrix: &mut Vec<Vec<i32>>,
     semester_id: i64,
 ) -> Result<(), AppError> {
-    let courses_len = courses.len();
-    let professors_len = professors.len();
-
-    minimize_hungarian_matrix(hungarian_matrix, courses_len, professors_len);
-
-    loop {
-        while execute_shallow(conn, courses, professors, hungarian_matrix, semester_id)? {
-            // Keep resolving all currently unambiguous columns before choosing
-            // among ambiguous zero-cost professors.
-        }
-        if !execute_deep(conn, courses, professors, hungarian_matrix, semester_id)? {
-            break;
-        }
+    if courses.is_empty() || professors.is_empty() {
+        return Ok(());
     }
 
-    Ok(())
+    let assignments = hungarian_assignment(hungarian_matrix);
+    apply_hungarian_assignments(
+        conn,
+        courses,
+        professors,
+        hungarian_matrix,
+        semester_id,
+        &assignments,
+    )
 }
 
 pub fn execute_until_exhausted(
