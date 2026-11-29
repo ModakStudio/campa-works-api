@@ -17,6 +17,12 @@ use crate::{
     },
 };
 
+/// Initializes a cost matrix of professor-course assignment priorities for the Hungarian algorithm.
+///
+/// Rows represent professors and columns represent courses.
+/// If a professor has a preference for a course, its priority is used.
+/// Otherwise, the cost is `8` if the professor is in the course's master-course pool, or `9` if not.
+/// Returns `AppError::DatabaseError` if a database lookup fails.
 pub fn init_hungarian_matrix(
     conn: &mut PgConnection,
     courses: &Vec<(
@@ -28,43 +34,44 @@ pub fn init_hungarian_matrix(
         Major,
     )>,
     professors: &Vec<(Professor, User, Semester)>,
-    semester_id: i64,
 ) -> Result<Vec<Vec<i32>>, AppError> {
     let mut hungarian_matrix = vec![vec![0; courses.len()]; professors.len()];
     for (row_idx, (professor, _, _)) in professors.iter().enumerate() {
         for (col_idx, (course, _, _, _, _, _)) in courses.iter().enumerate() {
-            let master_course_id =
-                CourseCurriculumRepository::find_by_id(conn, course.course_curriculum_id)
-                    .map_err(|_| AppError::DatabaseError)?
-                    .1
-                    .id;
+            hungarian_matrix[row_idx][col_idx] =
+                match CoursePreferenceRepository::find_by_professor_id_and_course_id(
+                    conn,
+                    professor.id,
+                    course.id,
+                )
+                .map_err(|_| AppError::DatabaseError)?
+                .into_iter()
+                .next()
+                {
+                    Some((course_preference, _, _, _, _, _, _, _, _)) => course_preference.priority,
+                    None => {
+                        let master_course_id = CourseCurriculumRepository::find_by_id(
+                            conn,
+                            course.course_curriculum_id,
+                        )
+                        .map_err(|_| AppError::DatabaseError)?
+                        .1
+                        .id;
 
-            hungarian_matrix[row_idx][col_idx] = match CoursePreferenceRepository::find_by_professor_id_and_semester_id_and_master_course_id(
-                conn,
-                professor.id,
-                semester_id,
-                master_course_id,
-            )
-            .map_err(|_| AppError::DatabaseError)?
-            .into_iter()
-            .next()
-            {
-                Some((course_preference, _, _, _, _, _, _, _, _)) => course_preference.priority,
-                None => {
-                    if CoursePoolRepository::find_by_professor_id_and_master_course_id(
-                        conn,
-                        professor.id,
-                        master_course_id,
-                    )
-                    .unwrap()
-                    .is_empty()
-                    {
-                        9
-                    } else {
-                        8
+                        if CoursePoolRepository::find_by_professor_id_and_master_course_id(
+                            conn,
+                            professor.id,
+                            master_course_id,
+                        )
+                        .unwrap()
+                        .is_empty()
+                        {
+                            9
+                        } else {
+                            8
+                        }
                     }
-                }
-            };
+                };
         }
     }
 

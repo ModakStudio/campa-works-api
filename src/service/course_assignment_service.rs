@@ -70,7 +70,7 @@ impl CourseAssignmentService {
         .map_err(|_| AppError::DatabaseError)?;
 
         // Init hungarian matrix(rows: professors, columns: courses, values: course_preference_score)
-        let mut hungarian_matrix = init_hungarian_matrix(conn, &courses, &professors, semester_id)?;
+        let mut hungarian_matrix = init_hungarian_matrix(conn, &courses, &professors)?;
 
         execute_until_exhausted(
             conn,

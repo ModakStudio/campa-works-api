@@ -107,12 +107,10 @@ impl CoursePreferenceRepository {
         query.load(conn)
     }
 
-    // ToDo: Delete this function after the course_preference table is updated to remove semester_id and master_course_id columns
-    pub fn find_by_professor_id_and_semester_id_and_master_course_id(
+    pub fn find_by_professor_id_and_course_id(
         conn: &mut PgConnection,
         professor_id: i64,
-        semester_id: i64,
-        master_course_id: i64,
+        course_id: i64,
     ) -> QueryResult<
         Vec<(
             CoursePreference,
@@ -139,6 +137,8 @@ impl CoursePreferenceRepository {
                         ),
                 ),
             )
+            .filter(course_preference::professor_id.eq(professor_id))
+            .filter(course_preference::course_id.eq(course_id))
             .select((
                 CoursePreference::as_select(),
                 Professor::as_select(),
