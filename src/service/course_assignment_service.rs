@@ -54,7 +54,7 @@ impl CourseAssignmentService {
         Ok(course_assignment.into())
     }
 
-    pub fn create_auto_in_new_semester(
+    pub fn create_auto(
         conn: &mut PgConnection,
         semester_id: i64,
     ) -> Result<Vec<CourseAssignmentResponse>, AppError> {
@@ -69,7 +69,7 @@ impl CourseAssignmentService {
         )
         .map_err(|_| AppError::DatabaseError)?;
 
-        // Init hungarian matrix(rows: professors, columns: courses, values: course_preference_score)
+        // Initialize assignment costs (rows: professors, columns: courses; lower costs are preferred).
         let mut hungarian_matrix = init_hungarian_matrix(conn, &courses, &professors)?;
 
         execute_until_exhausted(

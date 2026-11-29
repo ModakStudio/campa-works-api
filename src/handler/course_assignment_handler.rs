@@ -43,7 +43,7 @@ pub async fn create_course_assignment_auto(
 
     let course_assignment = conn
         .interact(move |conn| {
-            CourseAssignmentService::create_auto_in_new_semester(conn, semester_id)
+            CourseAssignmentService::create_auto(conn, semester_id)
         })
         .await
         .map_err(|_| AppError::DatabaseError)??;
