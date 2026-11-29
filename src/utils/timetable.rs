@@ -16,11 +16,11 @@ use crate::{
     },
 };
 
-/// Initializes a cost matrix of professor-course assignment priorities for the Hungarian algorithm.
+/// Builds the professor-by-course cost matrix used by the Hungarian algorithm.
 ///
-/// Rows represent professors and columns represent courses.
-/// If a professor has a preference for a course, its priority is used as the cost (lower is better).
-/// Otherwise, the cost is `8` if the professor is in the course's master-course pool, or `9` if not.
+/// Each row corresponds to an entry in `professors`, and each column corresponds to an entry in `courses`.
+/// A saved preference's priority is used as its cost (lower costs are preferred).
+/// Without a saved preference, the cost is `8` when the professor is in the course's master-course pool and `9` otherwise.
 /// Returns `AppError::DatabaseError` if a database lookup fails.
 pub fn init_hungarian_matrix(
     conn: &mut PgConnection,
@@ -70,11 +70,13 @@ pub fn init_hungarian_matrix(
     Ok(hungarian_matrix)
 }
 
-/// Returns the minimum-cost one-to-one matching for a rectangular professor-course matrix.
+/// Finds a minimum-cost one-to-one matching for a rectangular professor-course cost matrix.
 ///
-/// The Hungarian implementation requires no more rows than columns. If there are more
-/// professors than courses, the matrix is viewed transposed so every course is matched once
-/// and each professor is still matched at most once.
+/// Returns `(professor_row, course_column)` index pairs.
+/// The matching contains `min(professor_count, course_count)` pairs, so each professor and course appears at most once.
+/// The Hungarian implementation requires no more rows than columns; when there are more professors than courses,
+/// the matrix is viewed as transposed and the returned indices are mapped back to the original orientation.
+/// An empty or non-rectangular matrix produces no pairs.
 fn hungarian_assignment(cost_matrix: &[Vec<i32>]) -> Vec<(usize, usize)> {
     let row_count = cost_matrix.len();
     if row_count == 0 {
@@ -178,6 +180,11 @@ fn hungarian_assignment(cost_matrix: &[Vec<i32>]) -> Vec<(usize, usize)> {
     assignments
 }
 
+/// Calculates a professor's remaining teaching quota for a semester after existing assignments.
+///
+/// Credit quotas are reduced by assigned credits; hour quotas are reduced by assigned lecture and practice hours.
+/// The result is scaled consistently with the quota type and is used to decide
+/// whether the professor can participate in another assignment round.
 fn get_remaining_professor_quota(
     conn: &mut PgConnection,
     professor_id: i64,
@@ -211,6 +218,11 @@ fn get_remaining_professor_quota(
         })
 }
 
+/// Persists one Hungarian matching and removes its courses and exhausted professors from the inputs.
+///
+/// Matching indices refer to the matrix and vectors as they were at the start of this call.
+/// Courses and professors are removed only after all assignments are persisted,
+/// in descending index order to keep the remaining matrix aligned with both vectors.
 fn apply_hungarian_assignments(
     conn: &mut PgConnection,
     courses: &mut Vec<CourseQueryResult>,
@@ -259,6 +271,12 @@ fn apply_hungarian_assignments(
     Ok(())
 }
 
+/// Computes and applies one minimum-cost matching round for the remaining courses and professors.
+///
+/// Each professor can receive at most one course in this round.
+/// Professors whose quota is exhausted by their assignment are removed,
+/// while professors with quota remaining can participate in later rounds.
+/// The cost matrix is updated in place as courses and exhausted professors are removed.
 fn execute_round(
     conn: &mut PgConnection,
     courses: &mut Vec<CourseQueryResult>,
@@ -281,6 +299,12 @@ fn execute_round(
     )
 }
 
+/// Repeats minimum-cost matching rounds until no courses or eligible professors remain.
+///
+/// A professor may receive courses in multiple rounds while quota remains.
+/// Any courses left after all professors are exhausted remain unassigned;
+/// this function currently returns `Ok(())` in that case.
+/// Database failures encountered while saving assignments or reading quotas are returned as `AppError`.
 pub fn execute_until_exhausted(
     conn: &mut PgConnection,
     courses: &mut Vec<CourseQueryResult>,
