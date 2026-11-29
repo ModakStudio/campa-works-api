@@ -42,9 +42,7 @@ pub async fn create_course_assignment_auto(
         .map_err(|_| AppError::DatabaseError)?;
 
     let course_assignment = conn
-        .interact(move |conn| {
-            CourseAssignmentService::create_auto(conn, semester_id)
-        })
+        .interact(move |conn| CourseAssignmentService::create_auto(conn, semester_id))
         .await
         .map_err(|_| AppError::DatabaseError)??;
 
