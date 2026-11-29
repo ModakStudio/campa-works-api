@@ -4,8 +4,8 @@ use axum::{Router, routing::*};
 
 use crate::{
     handler::course_assignment_handler::{
-        create_course_assignment, delete_course_assignment, get_course_assignment,
-        get_course_assignments,
+        create_course_assignment, create_course_assignment_auto, delete_course_assignment,
+        get_course_assignment, get_course_assignments,
     },
     state::app_state::AppState,
 };
@@ -20,4 +20,5 @@ pub fn course_assignment_router() -> Router<Arc<AppState>> {
             "/{course_assignment_id}",
             get(get_course_assignment).delete(delete_course_assignment),
         )
+        .route("/auto/{semester_id}", post(create_course_assignment_auto))
 }

@@ -31,6 +31,26 @@ pub async fn create_course_assignment(
     Ok((StatusCode::CREATED, Json(course_assignment)))
 }
 
+pub async fn create_course_assignment_auto(
+    State(state): State<Arc<AppState>>,
+    Path(semester_id): Path<i64>,
+) -> Result<(StatusCode, Json<Vec<CourseAssignmentResponse>>), AppError> {
+    let conn = state
+        .pool
+        .get()
+        .await
+        .map_err(|_| AppError::DatabaseError)?;
+
+    let course_assignment = conn
+        .interact(move |conn| {
+            CourseAssignmentService::create_auto_in_new_semester(conn, semester_id)
+        })
+        .await
+        .map_err(|_| AppError::DatabaseError)??;
+
+    Ok((StatusCode::CREATED, Json(course_assignment)))
+}
+
 pub async fn get_course_assignments(
     State(state): State<Arc<AppState>>,
     Query(params): Query<std::collections::HashMap<String, String>>,
