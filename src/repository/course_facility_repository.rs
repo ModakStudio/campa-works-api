@@ -24,9 +24,9 @@ macro_rules! apply_course_facility_query_filters {
             query = query.filter(course_facility::id.eq(course_facility_id));
         }
 
-        query = crate::apply_master_course_query_filters!(query, $params);
+        query = $crate::apply_master_course_query_filters!(query, $params);
 
-        query = crate::apply_facility_query_filters!(query, $params);
+        query = $crate::apply_facility_query_filters!(query, $params);
 
         query
     }};

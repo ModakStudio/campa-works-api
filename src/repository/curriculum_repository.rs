@@ -24,9 +24,9 @@ macro_rules! apply_curriculum_query_filters {
             query = query.filter(curriculum::id.eq(curriculum_id));
         }
 
-        query = crate::apply_semester_query_filters!(query, $params);
+        query = $crate::apply_semester_query_filters!(query, $params);
 
-        query = crate::apply_major_query_filters!(query, $params);
+        query = $crate::apply_major_query_filters!(query, $params);
 
         if let Some(grade) = $params
             .get("grade")

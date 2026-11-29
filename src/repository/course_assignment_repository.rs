@@ -33,9 +33,9 @@ macro_rules! apply_course_assignment_query_filters {
             query = query.filter(course_assignment::id.eq(course_assignment_id));
         }
 
-        query = crate::apply_course_query_filters!(query, $params);
+        query = $crate::apply_course_query_filters!(query, $params);
 
-        query = crate::apply_professor_query_filters!(query, $params);
+        query = $crate::apply_professor_query_filters!(query, $params);
 
         query
     }};

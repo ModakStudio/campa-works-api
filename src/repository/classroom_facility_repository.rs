@@ -22,9 +22,9 @@ macro_rules! apply_classroom_facility_query_filters {
             query = query.filter(classroom_facility::id.eq(classroom_facility_id));
         }
 
-        query = crate::apply_classroom_query_filters!(query, $params);
+        query = $crate::apply_classroom_query_filters!(query, $params);
 
-        query = crate::apply_facility_query_filters!(query, $params);
+        query = $crate::apply_facility_query_filters!(query, $params);
 
         query
     }};

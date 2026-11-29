@@ -25,9 +25,9 @@ macro_rules! apply_course_preference_bookmark_query_filters {
             query = query.filter(course_preference_bookmark::id.eq(bookmark_id));
         }
 
-        query = crate::apply_professor_query_filters!(query, $params);
+        query = $crate::apply_professor_query_filters!(query, $params);
 
-        query = crate::apply_master_course_query_filters!(query, $params);
+        query = $crate::apply_master_course_query_filters!(query, $params);
 
         query
     }};
