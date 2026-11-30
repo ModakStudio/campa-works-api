@@ -23,19 +23,19 @@ pub struct CourseAssignmentResponse {
     pub professor: ProfessorBriefResponse,
 }
 
-impl
-    From<(
-        CourseAssignment,
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-        Professor,
-        User,
-    )> for CourseAssignmentResponse
-{
+pub type CourseAssignmentQueryResult = (
+    CourseAssignment,
+    Course,
+    CourseCurriculum,
+    MasterCourse,
+    Curriculum,
+    Semester,
+    Major,
+    Professor,
+    User,
+);
+
+impl From<CourseAssignmentQueryResult> for CourseAssignmentResponse {
     fn from(
         (
             course_assignment,
@@ -47,17 +47,7 @@ impl
             major,
             professor,
             user,
-        ): (
-            CourseAssignment,
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-            Professor,
-            User,
-        ),
+        ): CourseAssignmentQueryResult,
     ) -> Self {
         Self {
             id: course_assignment.id,

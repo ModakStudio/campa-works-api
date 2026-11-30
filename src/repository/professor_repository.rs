@@ -24,7 +24,7 @@ macro_rules! apply_professor_query_filters {
             query = query.filter(professor::id.eq(professor_id));
         }
 
-        query = crate::apply_user_query_filters!(query, $params);
+        query = $crate::apply_user_query_filters!(query, $params);
 
         if let Some(position) = $params
             .get("position")

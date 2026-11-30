@@ -46,21 +46,21 @@ pub struct TimetableResponse {
     pub end_time: NaiveTime,
 }
 
-impl
-    From<(
-        Timetable,
-        CourseAssignment,
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-        Professor,
-        User,
-        Classroom,
-    )> for TimetableResponse
-{
+pub type TimetableQueryResult = (
+    Timetable,
+    CourseAssignment,
+    Course,
+    CourseCurriculum,
+    MasterCourse,
+    Curriculum,
+    Semester,
+    Major,
+    Professor,
+    User,
+    Classroom,
+);
+
+impl From<TimetableQueryResult> for TimetableResponse {
     fn from(
         (
             timetable,
@@ -74,19 +74,7 @@ impl
             professor,
             user,
             classroom,
-        ): (
-            Timetable,
-            CourseAssignment,
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-            Professor,
-            User,
-            Classroom,
-        ),
+        ): TimetableQueryResult,
     ) -> Self {
         Self {
             id: timetable.id,

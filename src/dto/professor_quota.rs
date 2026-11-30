@@ -34,10 +34,10 @@ pub struct ProfessorQuotaResponse {
     pub quota_value: i32,
 }
 
-impl From<(ProfessorQuota, Professor, User, Semester)> for ProfessorQuotaResponse {
-    fn from(
-        (professor_quota, professor, user, semester): (ProfessorQuota, Professor, User, Semester),
-    ) -> Self {
+pub type ProfessorQuotaQueryResult = (ProfessorQuota, Professor, User, Semester);
+
+impl From<ProfessorQuotaQueryResult> for ProfessorQuotaResponse {
+    fn from((professor_quota, professor, user, semester): ProfessorQuotaQueryResult) -> Self {
         Self {
             id: professor_quota.id,
 

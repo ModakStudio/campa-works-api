@@ -2,6 +2,7 @@ use diesel::prelude::*;
 use std::collections::HashMap;
 
 use crate::{
+    dto::course_preference::CoursePreferenceQueryResult,
     models::{
         course::Course,
         course_curriculum::CourseCurriculum,
@@ -32,9 +33,9 @@ macro_rules! apply_course_preference_query_filters {
             query = query.filter(course_preference::id.eq(course_preference_id));
         }
 
-        query = crate::apply_professor_query_filters!(query, $params);
+        query = $crate::apply_professor_query_filters!(query, $params);
 
-        query = crate::apply_course_query_filters!(query, $params);
+        query = $crate::apply_course_query_filters!(query, $params);
 
         if let Some(priority) = $params
             .get("priority")
@@ -63,19 +64,7 @@ impl CoursePreferenceRepository {
     pub fn find_all(
         conn: &mut PgConnection,
         params: &HashMap<String, String>,
-    ) -> QueryResult<
-        Vec<(
-            CoursePreference,
-            Professor,
-            User,
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-        )>,
-    > {
+    ) -> QueryResult<Vec<CoursePreferenceQueryResult>> {
         let mut query = course_preference::table
             .inner_join(professor::table.inner_join(users::table))
             .inner_join(
@@ -107,25 +96,11 @@ impl CoursePreferenceRepository {
         query.load(conn)
     }
 
-    // ToDo: Delete this function after the course_preference table is updated to remove semester_id and master_course_id columns
-    pub fn find_by_professor_id_and_semester_id_and_master_course_id(
+    pub fn find_by_professor_id_and_course_id(
         conn: &mut PgConnection,
         professor_id: i64,
-        semester_id: i64,
-        master_course_id: i64,
-    ) -> QueryResult<
-        Vec<(
-            CoursePreference,
-            Professor,
-            User,
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-        )>,
-    > {
+        course_id: i64,
+    ) -> QueryResult<Vec<CoursePreferenceQueryResult>> {
         course_preference::table
             .inner_join(professor::table.inner_join(users::table))
             .inner_join(
@@ -139,6 +114,8 @@ impl CoursePreferenceRepository {
                         ),
                 ),
             )
+            .filter(course_preference::professor_id.eq(professor_id))
+            .filter(course_preference::course_id.eq(course_id))
             .select((
                 CoursePreference::as_select(),
                 Professor::as_select(),
@@ -156,17 +133,7 @@ impl CoursePreferenceRepository {
     pub fn find_by_id(
         conn: &mut PgConnection,
         course_preference_id: i64,
-    ) -> QueryResult<(
-        CoursePreference,
-        Professor,
-        User,
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-    )> {
+    ) -> QueryResult<CoursePreferenceQueryResult> {
         course_preference::table
             .inner_join(professor::table.inner_join(users::table))
             .inner_join(

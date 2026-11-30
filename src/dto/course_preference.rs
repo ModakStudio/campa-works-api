@@ -32,19 +32,19 @@ pub struct CoursePreferenceResponse {
     pub priority: i32,
 }
 
-impl
-    From<(
-        CoursePreference,
-        Professor,
-        User,
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-    )> for CoursePreferenceResponse
-{
+pub type CoursePreferenceQueryResult = (
+    CoursePreference,
+    Professor,
+    User,
+    Course,
+    CourseCurriculum,
+    MasterCourse,
+    Curriculum,
+    Semester,
+    Major,
+);
+
+impl From<CoursePreferenceQueryResult> for CoursePreferenceResponse {
     fn from(
         (
             course_preference,
@@ -56,17 +56,7 @@ impl
             curriculum,
             semester,
             major,
-        ): (
-            CoursePreference,
-            Professor,
-            User,
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-        ),
+        ): CoursePreferenceQueryResult,
     ) -> Self {
         Self {
             id: course_preference.id,

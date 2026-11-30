@@ -2,6 +2,7 @@ use diesel::prelude::*;
 use std::collections::HashMap;
 
 use crate::{
+    dto::course_pool::CoursePoolQueryResult,
     models::{
         course_pool::{CoursePool, NewCoursePool},
         enums::*,
@@ -25,9 +26,9 @@ macro_rules! apply_course_pool_query_filters {
             query = query.filter(course_pool::id.eq(course_pool_id));
         }
 
-        query = crate::apply_professor_query_filters!(query, $params);
+        query = $crate::apply_professor_query_filters!(query, $params);
 
-        query = crate::apply_master_course_query_filters!(query, $params);
+        query = $crate::apply_master_course_query_filters!(query, $params);
 
         query
     }};
@@ -49,7 +50,7 @@ impl CoursePoolRepository {
     pub fn find_all(
         conn: &mut PgConnection,
         params: &HashMap<String, String>,
-    ) -> QueryResult<Vec<(CoursePool, Professor, User, Semester, MasterCourse)>> {
+    ) -> QueryResult<Vec<CoursePoolQueryResult>> {
         let mut query = course_pool::table
             .inner_join(
                 professor::table
@@ -75,7 +76,7 @@ impl CoursePoolRepository {
         conn: &mut PgConnection,
         professor_id: i64,
         master_course_id: i64,
-    ) -> QueryResult<Vec<(CoursePool, Professor, User, Semester, MasterCourse)>> {
+    ) -> QueryResult<Vec<CoursePoolQueryResult>> {
         course_pool::table
             .inner_join(
                 professor::table
@@ -98,7 +99,7 @@ impl CoursePoolRepository {
     pub fn find_by_id(
         conn: &mut PgConnection,
         course_pool_id: i64,
-    ) -> QueryResult<(CoursePool, Professor, User, Semester, MasterCourse)> {
+    ) -> QueryResult<CoursePoolQueryResult> {
         course_pool::table
             .inner_join(
                 professor::table

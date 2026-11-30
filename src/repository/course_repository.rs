@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use diesel::prelude::*;
 
 use crate::{
+    dto::course::CourseQueryResult,
     models::{
         course::{Course, NewCourse, UpdateCourse},
         course_curriculum::CourseCurriculum,
@@ -27,7 +28,7 @@ macro_rules! apply_course_query_filters {
             query = query.filter(course::id.eq(course_id));
         }
 
-        query = crate::apply_course_curriculum_query_filters!(query, $params);
+        query = $crate::apply_course_curriculum_query_filters!(query, $params);
 
         if let Some(course_description) = $params
             .get("course_description")
@@ -80,16 +81,7 @@ impl CourseRepository {
     pub fn find_all(
         conn: &mut PgConnection,
         params: &HashMap<String, String>,
-    ) -> QueryResult<
-        Vec<(
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-        )>,
-    > {
+    ) -> QueryResult<Vec<CourseQueryResult>> {
         let mut query = course::table
             .inner_join(
                 course_curriculum::table
@@ -115,17 +107,7 @@ impl CourseRepository {
         query.load(conn)
     }
 
-    pub fn find_by_id(
-        conn: &mut PgConnection,
-        course_id: i64,
-    ) -> QueryResult<(
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-    )> {
+    pub fn find_by_id(conn: &mut PgConnection, course_id: i64) -> QueryResult<CourseQueryResult> {
         course::table
             .inner_join(
                 course_curriculum::table
@@ -151,16 +133,7 @@ impl CourseRepository {
     pub fn find_by_curriculum_id(
         conn: &mut PgConnection,
         curriculum_id: i64,
-    ) -> QueryResult<
-        Vec<(
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-        )>,
-    > {
+    ) -> QueryResult<Vec<CourseQueryResult>> {
         course::table
             .inner_join(
                 course_curriculum::table

@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use diesel::prelude::*;
 
 use crate::{
+    dto::curriculum::CurriculumQueryResult,
     models::{
         curriculum::{Curriculum, NewCurriculum},
         enums::*,
@@ -24,9 +25,9 @@ macro_rules! apply_curriculum_query_filters {
             query = query.filter(curriculum::id.eq(curriculum_id));
         }
 
-        query = crate::apply_semester_query_filters!(query, $params);
+        query = $crate::apply_semester_query_filters!(query, $params);
 
-        query = crate::apply_major_query_filters!(query, $params);
+        query = $crate::apply_major_query_filters!(query, $params);
 
         if let Some(grade) = $params
             .get("grade")
@@ -55,7 +56,7 @@ impl CurriculumRepository {
     pub fn find_all(
         conn: &mut PgConnection,
         params: &HashMap<String, String>,
-    ) -> QueryResult<Vec<(Curriculum, Semester, Major)>> {
+    ) -> QueryResult<Vec<CurriculumQueryResult>> {
         let mut query = curriculum::table
             .inner_join(semester::table)
             .inner_join(major::table)
@@ -74,7 +75,7 @@ impl CurriculumRepository {
     pub fn find_by_id(
         conn: &mut PgConnection,
         curriculum_id: i64,
-    ) -> QueryResult<(Curriculum, Semester, Major)> {
+    ) -> QueryResult<CurriculumQueryResult> {
         curriculum::table
             .inner_join(semester::table)
             .inner_join(major::table)
@@ -92,7 +93,7 @@ impl CurriculumRepository {
         semester_id: i64,
         major_id: i64,
         grade: i32,
-    ) -> QueryResult<(Curriculum, Semester, Major)> {
+    ) -> QueryResult<CurriculumQueryResult> {
         curriculum::table
             .inner_join(semester::table)
             .inner_join(major::table)

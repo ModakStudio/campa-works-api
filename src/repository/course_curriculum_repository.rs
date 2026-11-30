@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use diesel::prelude::*;
 
 use crate::{
+    dto::course_curriculum::CourseCurriculumQueryResult,
     models::{
         course_curriculum::{CourseCurriculum, NewCourseCurriculum},
         curriculum::Curriculum,
@@ -26,9 +27,9 @@ macro_rules! apply_course_curriculum_query_filters {
             query = query.filter(course_curriculum::id.eq(course_curriculum_id));
         }
 
-        query = crate::apply_master_course_query_filters!(query, $params);
+        query = $crate::apply_master_course_query_filters!(query, $params);
 
-        query = crate::apply_curriculum_query_filters!(query, $params);
+        query = $crate::apply_curriculum_query_filters!(query, $params);
 
         if let Some(course_category) = $params
             .get("course_category")
@@ -60,7 +61,7 @@ impl CourseCurriculumRepository {
     pub fn find_all(
         conn: &mut PgConnection,
         params: &HashMap<String, String>,
-    ) -> QueryResult<Vec<(CourseCurriculum, MasterCourse, Curriculum, Semester, Major)>> {
+    ) -> QueryResult<Vec<CourseCurriculumQueryResult>> {
         let mut query = course_curriculum::table
             .inner_join(master_course::table)
             .inner_join(
@@ -85,7 +86,7 @@ impl CourseCurriculumRepository {
     pub fn find_by_id(
         conn: &mut PgConnection,
         course_curriculum_id: i64,
-    ) -> QueryResult<(CourseCurriculum, MasterCourse, Curriculum, Semester, Major)> {
+    ) -> QueryResult<CourseCurriculumQueryResult> {
         course_curriculum::table
             .inner_join(master_course::table)
             .inner_join(
@@ -107,7 +108,7 @@ impl CourseCurriculumRepository {
     pub fn find_by_curriculum_id(
         conn: &mut PgConnection,
         curriculum_id: i64,
-    ) -> QueryResult<Vec<(CourseCurriculum, MasterCourse, Curriculum, Semester, Major)>> {
+    ) -> QueryResult<Vec<CourseCurriculumQueryResult>> {
         course_curriculum::table
             .inner_join(master_course::table)
             .inner_join(

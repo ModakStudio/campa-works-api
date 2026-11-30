@@ -183,7 +183,7 @@ impl TimetableService {
         CourseService::create_auto(conn, new_semester_id)?;
 
         // Assign professors to courses in the new semester
-        CourseAssignmentService::create_auto_in_new_semester(conn, new_semester_id)?;
+        CourseAssignmentService::create_auto(conn, new_semester_id)?;
 
         Self::create_auto_timetables(conn, new_semester_id)?;
 

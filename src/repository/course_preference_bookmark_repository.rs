@@ -2,6 +2,7 @@ use diesel::prelude::*;
 use std::collections::HashMap;
 
 use crate::{
+    dto::course_preference_bookmark::CoursePreferenceBookmarkQueryResult,
     models::{
         course_preference_bookmark::{CoursePreferenceBookmark, NewCoursePreferenceBookmark},
         enums::*,
@@ -25,9 +26,9 @@ macro_rules! apply_course_preference_bookmark_query_filters {
             query = query.filter(course_preference_bookmark::id.eq(bookmark_id));
         }
 
-        query = crate::apply_professor_query_filters!(query, $params);
+        query = $crate::apply_professor_query_filters!(query, $params);
 
-        query = crate::apply_master_course_query_filters!(query, $params);
+        query = $crate::apply_master_course_query_filters!(query, $params);
 
         query
     }};
@@ -49,15 +50,7 @@ impl CoursePreferenceBookmarkRepository {
     pub fn find_all(
         conn: &mut PgConnection,
         params: &HashMap<String, String>,
-    ) -> QueryResult<
-        Vec<(
-            CoursePreferenceBookmark,
-            Professor,
-            User,
-            Semester,
-            MasterCourse,
-        )>,
-    > {
+    ) -> QueryResult<Vec<CoursePreferenceBookmarkQueryResult>> {
         let mut query = course_preference_bookmark::table
             .inner_join(
                 professor::table
@@ -82,13 +75,7 @@ impl CoursePreferenceBookmarkRepository {
     pub fn find_by_id(
         conn: &mut PgConnection,
         course_preference_bookmark_id: i64,
-    ) -> QueryResult<(
-        CoursePreferenceBookmark,
-        Professor,
-        User,
-        Semester,
-        MasterCourse,
-    )> {
+    ) -> QueryResult<CoursePreferenceBookmarkQueryResult> {
         course_preference_bookmark::table
             .inner_join(
                 professor::table

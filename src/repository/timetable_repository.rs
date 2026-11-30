@@ -4,6 +4,7 @@ use chrono::NaiveTime;
 use diesel::prelude::*;
 
 use crate::{
+    dto::timetable::TimetableQueryResult,
     models::{
         classroom::Classroom,
         course::Course,
@@ -36,9 +37,9 @@ macro_rules! apply_timetable_query_filters {
             query = query.filter(timetable::id.eq(timetable_id));
         }
 
-        query = crate::apply_course_assignment_query_filters!(query, $params);
+        query = $crate::apply_course_assignment_query_filters!(query, $params);
 
-        query = crate::apply_classroom_query_filters!(query, $params);
+        query = $crate::apply_classroom_query_filters!(query, $params);
 
         if let Some(day_of_week) = $params
             .get("day_of_week")
@@ -77,21 +78,7 @@ impl TimetableRepository {
     pub fn find_all(
         conn: &mut PgConnection,
         params: &HashMap<String, String>,
-    ) -> QueryResult<
-        Vec<(
-            Timetable,
-            CourseAssignment,
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-            Professor,
-            User,
-            Classroom,
-        )>,
-    > {
+    ) -> QueryResult<Vec<TimetableQueryResult>> {
         let mut query = timetable::table
             .inner_join(
                 course_assignment::table
@@ -132,19 +119,7 @@ impl TimetableRepository {
     pub fn find_by_id(
         conn: &mut PgConnection,
         timetable_id: i64,
-    ) -> QueryResult<(
-        Timetable,
-        CourseAssignment,
-        Course,
-        CourseCurriculum,
-        MasterCourse,
-        Curriculum,
-        Semester,
-        Major,
-        Professor,
-        User,
-        Classroom,
-    )> {
+    ) -> QueryResult<TimetableQueryResult> {
         timetable::table
             .inner_join(
                 course_assignment::table
@@ -185,21 +160,7 @@ impl TimetableRepository {
         day_of_week: DayOfWeek,
         start_time: NaiveTime,
         end_time: NaiveTime,
-    ) -> QueryResult<
-        Vec<(
-            Timetable,
-            CourseAssignment,
-            Course,
-            CourseCurriculum,
-            MasterCourse,
-            Curriculum,
-            Semester,
-            Major,
-            Professor,
-            User,
-            Classroom,
-        )>,
-    > {
+    ) -> QueryResult<Vec<TimetableQueryResult>> {
         let query = timetable::table
             .inner_join(
                 course_assignment::table

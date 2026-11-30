@@ -22,15 +22,11 @@ pub struct CoursePoolResponse {
     pub master_course: MasterCourseResponse,
 }
 
-impl From<(CoursePool, Professor, User, Semester, MasterCourse)> for CoursePoolResponse {
+pub type CoursePoolQueryResult = (CoursePool, Professor, User, Semester, MasterCourse);
+
+impl From<CoursePoolQueryResult> for CoursePoolResponse {
     fn from(
-        (course_pool, professor, user, semester, master_course): (
-            CoursePool,
-            Professor,
-            User,
-            Semester,
-            MasterCourse,
-        ),
+        (course_pool, professor, user, semester, master_course): CoursePoolQueryResult,
     ) -> Self {
         Self {
             id: course_pool.id,

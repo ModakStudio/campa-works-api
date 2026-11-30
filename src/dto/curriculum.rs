@@ -21,8 +21,10 @@ pub struct CurriculumResponse {
     pub grade: i32,
 }
 
-impl From<(Curriculum, Semester, Major)> for CurriculumResponse {
-    fn from((curriculum, semester, major): (Curriculum, Semester, Major)) -> Self {
+pub type CurriculumQueryResult = (Curriculum, Semester, Major);
+
+impl From<CurriculumQueryResult> for CurriculumResponse {
+    fn from((curriculum, semester, major): CurriculumQueryResult) -> Self {
         Self {
             id: curriculum.id,
 

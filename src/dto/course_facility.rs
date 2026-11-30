@@ -19,10 +19,10 @@ pub struct CourseFacilityResponse {
     pub facility: FacilityResponse,
 }
 
-impl From<(CourseFacility, MasterCourse, Facility)> for CourseFacilityResponse {
-    fn from(
-        (course_facility, master_course, facility): (CourseFacility, MasterCourse, Facility),
-    ) -> Self {
+pub type CourseFacilityQueryResult = (CourseFacility, MasterCourse, Facility);
+
+impl From<CourseFacilityQueryResult> for CourseFacilityResponse {
+    fn from((course_facility, master_course, facility): CourseFacilityQueryResult) -> Self {
         Self {
             id: course_facility.id,
 

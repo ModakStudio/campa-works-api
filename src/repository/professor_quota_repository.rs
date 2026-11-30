@@ -2,6 +2,7 @@ use diesel::prelude::*;
 use std::collections::HashMap;
 
 use crate::{
+    dto::professor_quota::ProfessorQuotaQueryResult,
     models::{
         enums::*,
         professor::Professor,
@@ -24,9 +25,9 @@ macro_rules! apply_professor_quota_query_filters {
             query = query.filter(professor_quota::id.eq(professor_quota_id));
         }
 
-        query = crate::apply_professor_query_filters!(query, $params);
+        query = $crate::apply_professor_query_filters!(query, $params);
 
-        query = crate::apply_semester_query_filters!(query, $params);
+        query = $crate::apply_semester_query_filters!(query, $params);
 
         if let Some(quota_type) = $params
             .get("quota_type")
@@ -62,7 +63,7 @@ impl ProfessorQuotaRepository {
     pub fn find_all(
         conn: &mut PgConnection,
         params: &HashMap<String, String>,
-    ) -> QueryResult<Vec<(ProfessorQuota, Professor, User, Semester)>> {
+    ) -> QueryResult<Vec<ProfessorQuotaQueryResult>> {
         let mut query = professor_quota::table
             .inner_join(professor::table.inner_join(users::table))
             .inner_join(semester::table)
@@ -83,7 +84,7 @@ impl ProfessorQuotaRepository {
     pub fn find_by_id(
         conn: &mut PgConnection,
         professor_quota_id: i64,
-    ) -> QueryResult<(ProfessorQuota, Professor, User, Semester)> {
+    ) -> QueryResult<ProfessorQuotaQueryResult> {
         professor_quota::table
             .inner_join(professor::table.inner_join(users::table))
             .inner_join(semester::table)
@@ -101,7 +102,7 @@ impl ProfessorQuotaRepository {
         conn: &mut PgConnection,
         professor_id: i64,
         semester_id: i64,
-    ) -> QueryResult<(ProfessorQuota, Professor, User, Semester)> {
+    ) -> QueryResult<ProfessorQuotaQueryResult> {
         professor_quota::table
             .inner_join(professor::table.inner_join(users::table))
             .inner_join(semester::table)
