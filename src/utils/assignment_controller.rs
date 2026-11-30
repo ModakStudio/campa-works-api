@@ -305,14 +305,14 @@ fn execute_round(
 /// Any courses left after all professors are exhausted remain unassigned;
 /// this function currently returns `Ok(())` in that case.
 /// Database failures encountered while saving assignments or reading quotas are returned as `AppError`.
-pub fn execute_until_exhausted(
+pub fn run_auto(
     conn: &mut PgConnection,
     courses: &mut Vec<CourseQueryResult>,
     professors: &mut Vec<(Professor, User, Semester)>,
     semester_id: i64,
 ) -> Result<(), AppError> {
     // Initialize assignment costs (rows: professors, columns: courses; lower costs are preferred).
-    let mut hungarian_matrix = init_hungarian_matrix(conn, &courses, &professors)?;
+    let mut hungarian_matrix = init_hungarian_matrix(conn, courses, professors)?;
 
     while !courses.is_empty() && !professors.is_empty() {
         let courses_before = courses.len();

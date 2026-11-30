@@ -9,7 +9,7 @@ use crate::{
         course_assignment_repository::CourseAssignmentRepository,
         course_repository::CourseRepository, professor_repository::ProfessorRepository,
     },
-    utils::timetable::execute_until_exhausted,
+    utils::assignment_controller,
 };
 
 pub struct CourseAssignmentService;
@@ -69,7 +69,7 @@ impl CourseAssignmentService {
         )
         .map_err(|_| AppError::DatabaseError)?;
 
-        execute_until_exhausted(conn, &mut courses, &mut professors, semester_id)?;
+        assignment_controller::run_auto(conn, &mut courses, &mut professors, semester_id)?;
 
         CourseAssignmentRepository::find_all(
             conn,
