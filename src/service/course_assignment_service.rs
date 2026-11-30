@@ -9,7 +9,7 @@ use crate::{
         course_assignment_repository::CourseAssignmentRepository,
         course_repository::CourseRepository, professor_repository::ProfessorRepository,
     },
-    utils::timetable::{execute_until_exhausted, init_hungarian_matrix},
+    utils::timetable::execute_until_exhausted,
 };
 
 pub struct CourseAssignmentService;
@@ -69,16 +69,7 @@ impl CourseAssignmentService {
         )
         .map_err(|_| AppError::DatabaseError)?;
 
-        // Initialize assignment costs (rows: professors, columns: courses; lower costs are preferred).
-        let mut hungarian_matrix = init_hungarian_matrix(conn, &courses, &professors)?;
-
-        execute_until_exhausted(
-            conn,
-            &mut courses,
-            &mut professors,
-            &mut hungarian_matrix,
-            semester_id,
-        )?;
+        execute_until_exhausted(conn, &mut courses, &mut professors, semester_id)?;
 
         CourseAssignmentRepository::find_all(
             conn,

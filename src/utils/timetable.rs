@@ -22,7 +22,7 @@ use crate::{
 /// A saved preference's priority is used as its cost (lower costs are preferred).
 /// Without a saved preference, the cost is `8` when the professor is in the course's master-course pool and `9` otherwise.
 /// Returns `AppError::DatabaseError` if a database lookup fails.
-pub fn init_hungarian_matrix(
+fn init_hungarian_matrix(
     conn: &mut PgConnection,
     courses: &[CourseQueryResult],
     professors: &[(Professor, User, Semester)],
@@ -309,14 +309,22 @@ pub fn execute_until_exhausted(
     conn: &mut PgConnection,
     courses: &mut Vec<CourseQueryResult>,
     professors: &mut Vec<(Professor, User, Semester)>,
-    hungarian_matrix: &mut Vec<Vec<i32>>,
     semester_id: i64,
 ) -> Result<(), AppError> {
+    // Initialize assignment costs (rows: professors, columns: courses; lower costs are preferred).
+    let mut hungarian_matrix = init_hungarian_matrix(conn, &courses, &professors)?;
+
     while !courses.is_empty() && !professors.is_empty() {
         let courses_before = courses.len();
         let professors_before = professors.len();
 
-        execute_round(conn, courses, professors, hungarian_matrix, semester_id)?;
+        execute_round(
+            conn,
+            courses,
+            professors,
+            &mut hungarian_matrix,
+            semester_id,
+        )?;
 
         if courses.len() == courses_before && professors.len() == professors_before {
             break;
