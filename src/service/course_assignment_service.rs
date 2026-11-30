@@ -9,6 +9,7 @@ use crate::{
         course_assignment_repository::CourseAssignmentRepository,
         course_repository::CourseRepository, professor_repository::ProfessorRepository,
     },
+    service::course_service::CourseService,
     utils::assignment_controller,
 };
 
@@ -58,11 +59,8 @@ impl CourseAssignmentService {
         conn: &mut PgConnection,
         semester_id: i64,
     ) -> Result<Vec<CourseAssignmentResponse>, AppError> {
-        let mut courses = CourseRepository::find_all(
-            conn,
-            &HashMap::from([("semester_id".to_string(), semester_id.to_string())]),
-        )
-        .map_err(|_| AppError::DatabaseError)?;
+        let mut courses =
+            CourseService::get_offered_course_query_results_by_semester_id(conn, semester_id)?;
         let mut professors = ProfessorRepository::find_all(
             conn,
             &HashMap::from([("professor_status".to_string(), "ACTIVE".to_string())]),

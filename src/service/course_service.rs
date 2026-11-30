@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use diesel::PgConnection;
 
 use crate::{
-    dto::course::{CourseResponse, CreateCourseRequest, UpdateCourseRequest},
+    dto::course::{CourseQueryResult, CourseResponse, CreateCourseRequest, UpdateCourseRequest},
     error::app_error::AppError,
     models::{
         course::{NewCourse, UpdateCourse},
@@ -141,6 +141,22 @@ impl CourseService {
         conn: &mut PgConnection,
         semester_id: i64,
     ) -> Result<Vec<CourseResponse>, AppError> {
+        Ok(
+            Self::get_offered_course_query_results_by_semester_id(conn, semester_id)?
+                .into_iter()
+                .map(Into::into)
+                .collect(),
+        )
+    }
+
+    /// Returns the offered courses with their joined database models for internal processing.
+    ///
+    /// Unlike filtering courses by the semester stored on a curriculum,
+    /// this resolves the curricula offered to every grade in the requested semester and collects their courses.
+    pub fn get_offered_course_query_results_by_semester_id(
+        conn: &mut PgConnection,
+        semester_id: i64,
+    ) -> Result<Vec<CourseQueryResult>, AppError> {
         let curriculums =
             CurriculumService::get_curriculums_for_all_grades_from_semester_id(conn, semester_id)?;
         let mut courses = Vec::new();
@@ -148,7 +164,7 @@ impl CourseService {
         for curriculum in curriculums {
             let curriculum_courses = CourseRepository::find_by_curriculum_id(conn, curriculum.id)
                 .map_err(|_| AppError::DatabaseError)?;
-            courses.extend(curriculum_courses.into_iter().map(Into::into));
+            courses.extend(curriculum_courses);
         }
 
         Ok(courses)
