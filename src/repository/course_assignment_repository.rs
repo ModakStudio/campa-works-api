@@ -124,6 +124,40 @@ impl CourseAssignmentRepository {
             .load(conn)
     }
 
+    pub fn find_by_professor_id_and_master_course_id(
+        conn: &mut PgConnection,
+        professor_id: i64,
+        master_course_id: i64,
+    ) -> QueryResult<Vec<CourseAssignmentQueryResult>> {
+        course_assignment::table
+            .inner_join(
+                course::table.inner_join(
+                    course_curriculum::table
+                        .inner_join(master_course::table)
+                        .inner_join(
+                            curriculum::table
+                                .inner_join(semester::table)
+                                .inner_join(major::table),
+                        ),
+                ),
+            )
+            .inner_join(professor::table.inner_join(users::table))
+            .filter(course_assignment::professor_id.eq(professor_id))
+            .filter(master_course::id.eq(master_course_id))
+            .select((
+                CourseAssignment::as_select(),
+                Course::as_select(),
+                CourseCurriculum::as_select(),
+                MasterCourse::as_select(),
+                Curriculum::as_select(),
+                Semester::as_select(),
+                Major::as_select(),
+                Professor::as_select(),
+                User::as_select(),
+            ))
+            .load(conn)
+    }
+
     pub fn find_by_id(
         conn: &mut PgConnection,
         course_assignment_id: i64,

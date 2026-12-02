@@ -5,7 +5,6 @@ pub mod course_assignment_handler;
 pub mod course_curriculum_handler;
 pub mod course_facility_handler;
 pub mod course_handler;
-pub mod course_pool_handler;
 pub mod course_preference_bookmark_handler;
 pub mod course_preference_handler;
 pub mod curriculum_handler;

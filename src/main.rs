@@ -25,7 +25,7 @@ use crate::router::{
     classroom_facility_router::classroom_facility_router, classroom_router::classroom_router,
     course_assignment_router::course_assignment_router,
     course_curriculum_router::course_curriculum_router,
-    course_facility_router::course_facility_router, course_pool_router::course_pool_router,
+    course_facility_router::course_facility_router,
     course_preference_bookmark_router::course_preference_bookmark_router,
     course_preference_router::course_preference_router, course_router::course_router,
     curriculum_router::curriculum_router, facility_router::facility_router,
@@ -49,7 +49,6 @@ async fn main() {
         .nest("/api/curriculums", curriculum_router())
         .nest("/api/master-courses", master_course_router())
         .nest("/api/courses", course_router())
-        .nest("/api/course-pools", course_pool_router())
         .nest("/api/course-preferences", course_preference_router())
         .nest("/api/course-assignments", course_assignment_router())
         .nest("/api/course-curriculums", course_curriculum_router())
