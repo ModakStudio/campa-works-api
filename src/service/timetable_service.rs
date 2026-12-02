@@ -19,7 +19,6 @@ use crate::{
         course_facility_repository::CourseFacilityRepository,
         timetable_repository::TimetableRepository,
     },
-    service::{course_assignment_service::CourseAssignmentService, course_service::CourseService},
 };
 
 #[derive(Clone, Copy)]
@@ -173,21 +172,6 @@ impl TimetableService {
             .map_err(|_| AppError::DatabaseError)?;
 
         Ok(timetable.into())
-    }
-
-    pub fn create_all_in_new_semester(
-        conn: &mut PgConnection,
-        new_semester_id: i64,
-    ) -> Result<(), AppError> {
-        // Create all courses in the new semester
-        CourseService::create_auto(conn, new_semester_id)?;
-
-        // Assign professors to courses in the new semester
-        CourseAssignmentService::create_auto(conn, new_semester_id)?;
-
-        Self::create_auto(conn, new_semester_id)?;
-
-        Ok(())
     }
 
     pub fn create_auto(conn: &mut PgConnection, semester_id: i64) -> Result<(), AppError> {
