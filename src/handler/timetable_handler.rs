@@ -31,7 +31,7 @@ pub async fn create_timetable(
     Ok((StatusCode::CREATED, Json(timetable)))
 }
 
-pub async fn create_auto_in_new_semester(
+pub async fn create_timetable_auto(
     State(state): State<Arc<AppState>>,
     Path(new_semester_id): Path<i64>,
 ) -> Result<StatusCode, AppError> {
