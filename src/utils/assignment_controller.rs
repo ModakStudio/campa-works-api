@@ -4,8 +4,10 @@ use crate::{
     dto::course::CourseQueryResult,
     error::app_error::AppError,
     models::{
+        course::Course,
         course_assignment::NewCourseAssignment,
         enums::{CourseType, QuotaType},
+        master_course::MasterCourse,
         professor::Professor,
         semester::Semester,
         user::User,
@@ -16,6 +18,43 @@ use crate::{
         professor_quota_repository::ProfessorQuotaRepository,
     },
 };
+
+fn eval_hungarian_value(
+    conn: &mut PgConnection,
+    professor: &Professor,
+    course: &Course,
+    master_course: &MasterCourse,
+) -> Result<i32, AppError> {
+    let hungarian_value = match CoursePreferenceRepository::find_by_professor_id_and_course_id(
+        conn,
+        professor.id,
+        course.id,
+    )
+    .map_err(|_| AppError::DatabaseError)?
+    .into_iter()
+    .next()
+    {
+        Some((course_preference, _, _, _, _, _, _, _, _)) => course_preference.priority,
+        None => {
+            if CourseAssignmentRepository::find_by_professor_id_and_master_course_id(
+                conn,
+                professor.id,
+                master_course.id,
+            )
+            .map_err(|_| AppError::DatabaseError)?
+            .is_empty()
+            {
+                match master_course.course_type {
+                    CourseType::Undergraduate => 9,
+                    CourseType::Graduate => 10,
+                }
+            } else {
+                8
+            }
+        }
+    };
+    Ok(hungarian_value)
+}
 
 /// Builds the professor-by-course cost matrix used by the Hungarian algorithm.
 ///
@@ -32,34 +71,7 @@ fn init_hungarian_matrix(
     for (row_idx, (professor, _, _)) in professors.iter().enumerate() {
         for (col_idx, (course, _, master_course, _, _, _)) in courses.iter().enumerate() {
             hungarian_matrix[row_idx][col_idx] =
-                match CoursePreferenceRepository::find_by_professor_id_and_course_id(
-                    conn,
-                    professor.id,
-                    course.id,
-                )
-                .map_err(|_| AppError::DatabaseError)?
-                .into_iter()
-                .next()
-                {
-                    Some((course_preference, _, _, _, _, _, _, _, _)) => course_preference.priority,
-                    None => {
-                        if CourseAssignmentRepository::find_by_professor_id_and_master_course_id(
-                            conn,
-                            professor.id,
-                            master_course.id,
-                        )
-                        .map_err(|_| AppError::DatabaseError)?
-                        .is_empty()
-                        {
-                            match master_course.course_type {
-                                CourseType::Undergraduate => 9,
-                                CourseType::Graduate => 10,
-                            }
-                        } else {
-                            8
-                        }
-                    }
-                };
+                eval_hungarian_value(conn, professor, course, master_course)?;
         }
     }
 
