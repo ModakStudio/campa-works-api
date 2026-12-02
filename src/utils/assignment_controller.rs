@@ -4,12 +4,14 @@ use crate::{
     dto::course::CourseQueryResult,
     error::app_error::AppError,
     models::{
-        course_assignment::NewCourseAssignment, enums::QuotaType, professor::Professor,
-        semester::Semester, user::User,
+        course_assignment::NewCourseAssignment,
+        enums::{CourseType, QuotaType},
+        professor::Professor,
+        semester::Semester,
+        user::User,
     },
     repository::{
         course_assignment_repository::CourseAssignmentRepository,
-        course_curriculum_repository::CourseCurriculumRepository,
         course_pool_repository::CoursePoolRepository,
         course_preference_repository::CoursePreferenceRepository,
         professor_quota_repository::ProfessorQuotaRepository,
@@ -22,14 +24,14 @@ use crate::{
 /// A saved preference's priority is used as its cost (lower costs are preferred).
 /// Without a saved preference, the cost is `8` when the professor is in the course's master-course pool and `9` otherwise.
 /// Returns `AppError::DatabaseError` if a database lookup fails.
-pub fn init_hungarian_matrix(
+fn init_hungarian_matrix(
     conn: &mut PgConnection,
     courses: &[CourseQueryResult],
     professors: &[(Professor, User, Semester)],
 ) -> Result<Vec<Vec<i32>>, AppError> {
     let mut hungarian_matrix = vec![vec![0; courses.len()]; professors.len()];
     for (row_idx, (professor, _, _)) in professors.iter().enumerate() {
-        for (col_idx, (course, _, _, _, _, _)) in courses.iter().enumerate() {
+        for (col_idx, (course, _, master_course, _, _, _)) in courses.iter().enumerate() {
             hungarian_matrix[row_idx][col_idx] =
                 match CoursePreferenceRepository::find_by_professor_id_and_course_id(
                     conn,
@@ -42,23 +44,18 @@ pub fn init_hungarian_matrix(
                 {
                     Some((course_preference, _, _, _, _, _, _, _, _)) => course_preference.priority,
                     None => {
-                        let master_course_id = CourseCurriculumRepository::find_by_id(
-                            conn,
-                            course.course_curriculum_id,
-                        )
-                        .map_err(|_| AppError::DatabaseError)?
-                        .1
-                        .id;
-
                         if CoursePoolRepository::find_by_professor_id_and_master_course_id(
                             conn,
                             professor.id,
-                            master_course_id,
+                            master_course.id,
                         )
                         .map_err(|_| AppError::DatabaseError)?
                         .is_empty()
                         {
-                            9
+                            match master_course.course_type {
+                                CourseType::Undergraduate => 9,
+                                CourseType::Graduate => 10,
+                            }
                         } else {
                             8
                         }
@@ -305,18 +302,26 @@ fn execute_round(
 /// Any courses left after all professors are exhausted remain unassigned;
 /// this function currently returns `Ok(())` in that case.
 /// Database failures encountered while saving assignments or reading quotas are returned as `AppError`.
-pub fn execute_until_exhausted(
+pub fn run_auto(
     conn: &mut PgConnection,
     courses: &mut Vec<CourseQueryResult>,
     professors: &mut Vec<(Professor, User, Semester)>,
-    hungarian_matrix: &mut Vec<Vec<i32>>,
     semester_id: i64,
 ) -> Result<(), AppError> {
+    // Initialize assignment costs (rows: professors, columns: courses; lower costs are preferred).
+    let mut hungarian_matrix = init_hungarian_matrix(conn, courses, professors)?;
+
     while !courses.is_empty() && !professors.is_empty() {
         let courses_before = courses.len();
         let professors_before = professors.len();
 
-        execute_round(conn, courses, professors, hungarian_matrix, semester_id)?;
+        execute_round(
+            conn,
+            courses,
+            professors,
+            &mut hungarian_matrix,
+            semester_id,
+        )?;
 
         if courses.len() == courses_before && professors.len() == professors_before {
             break;

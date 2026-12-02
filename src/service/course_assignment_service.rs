@@ -9,7 +9,8 @@ use crate::{
         course_assignment_repository::CourseAssignmentRepository,
         course_repository::CourseRepository, professor_repository::ProfessorRepository,
     },
-    utils::timetable::{execute_until_exhausted, init_hungarian_matrix},
+    service::course_service::CourseService,
+    utils::assignment_controller,
 };
 
 pub struct CourseAssignmentService;
@@ -58,27 +59,15 @@ impl CourseAssignmentService {
         conn: &mut PgConnection,
         semester_id: i64,
     ) -> Result<Vec<CourseAssignmentResponse>, AppError> {
-        let mut courses = CourseRepository::find_all(
-            conn,
-            &HashMap::from([("semester_id".to_string(), semester_id.to_string())]),
-        )
-        .map_err(|_| AppError::DatabaseError)?;
+        let mut courses =
+            CourseService::get_offered_course_query_results_by_semester_id(conn, semester_id)?;
         let mut professors = ProfessorRepository::find_all(
             conn,
             &HashMap::from([("professor_status".to_string(), "ACTIVE".to_string())]),
         )
         .map_err(|_| AppError::DatabaseError)?;
 
-        // Initialize assignment costs (rows: professors, columns: courses; lower costs are preferred).
-        let mut hungarian_matrix = init_hungarian_matrix(conn, &courses, &professors)?;
-
-        execute_until_exhausted(
-            conn,
-            &mut courses,
-            &mut professors,
-            &mut hungarian_matrix,
-            semester_id,
-        )?;
+        assignment_controller::run_auto(conn, &mut courses, &mut professors, semester_id)?;
 
         CourseAssignmentRepository::find_all(
             conn,
