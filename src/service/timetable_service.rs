@@ -190,7 +190,7 @@ impl TimetableService {
         Ok(())
     }
 
-    fn create_auto(conn: &mut PgConnection, semester_id: i64) -> Result<(), AppError> {
+    pub fn create_auto(conn: &mut PgConnection, semester_id: i64) -> Result<(), AppError> {
         let assignments = CourseAssignmentRepository::find_all(
             conn,
             &HashMap::from([("semester_id".to_string(), semester_id.to_string())]),

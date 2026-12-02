@@ -4,8 +4,8 @@ use axum::{Router, routing::*};
 
 use crate::{
     handler::timetable_handler::{
-        create_timetable_auto, create_timetable, delete_timetable, get_timetable,
-        get_timetables, update_timetable,
+        create_timetable, create_timetable_auto, delete_timetable, get_timetable, get_timetables,
+        update_timetable,
     },
     state::app_state::AppState,
 };

@@ -33,7 +33,7 @@ pub async fn create_timetable(
 
 pub async fn create_timetable_auto(
     State(state): State<Arc<AppState>>,
-    Path(new_semester_id): Path<i64>,
+    Path(semester_id): Path<i64>,
 ) -> Result<StatusCode, AppError> {
     let conn = state
         .pool
@@ -41,7 +41,7 @@ pub async fn create_timetable_auto(
         .await
         .map_err(|_| AppError::DatabaseError)?;
 
-    conn.interact(move |conn| TimetableService::create_all_in_new_semester(conn, new_semester_id))
+    conn.interact(move |conn| TimetableService::create_auto(conn, semester_id))
         .await
         .map_err(|_| AppError::DatabaseError)??;
 
