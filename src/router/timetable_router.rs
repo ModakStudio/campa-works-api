@@ -19,5 +19,5 @@ pub fn timetable_router() -> Router<Arc<AppState>> {
                 .patch(update_timetable)
                 .delete(delete_timetable),
         )
-        .route("/auto/{new_semester_id}", post(create_auto_in_new_semester))
+        .route("/auto/{semester_id}", post(create_auto_in_new_semester))
 }
