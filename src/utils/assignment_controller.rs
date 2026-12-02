@@ -4,8 +4,11 @@ use crate::{
     dto::course::CourseQueryResult,
     error::app_error::AppError,
     models::{
-        course_assignment::NewCourseAssignment, enums::QuotaType, professor::Professor,
-        semester::Semester, user::User,
+        course_assignment::NewCourseAssignment,
+        enums::{CourseType, QuotaType},
+        professor::Professor,
+        semester::Semester,
+        user::User,
     },
     repository::{
         course_assignment_repository::CourseAssignmentRepository,
@@ -29,7 +32,7 @@ fn init_hungarian_matrix(
 ) -> Result<Vec<Vec<i32>>, AppError> {
     let mut hungarian_matrix = vec![vec![0; courses.len()]; professors.len()];
     for (row_idx, (professor, _, _)) in professors.iter().enumerate() {
-        for (col_idx, (course, _, _, _, _, _)) in courses.iter().enumerate() {
+        for (col_idx, (course, _, master_course, _, _, _)) in courses.iter().enumerate() {
             hungarian_matrix[row_idx][col_idx] =
                 match CoursePreferenceRepository::find_by_professor_id_and_course_id(
                     conn,
@@ -58,7 +61,10 @@ fn init_hungarian_matrix(
                         .map_err(|_| AppError::DatabaseError)?
                         .is_empty()
                         {
-                            9
+                            match master_course.course_type {
+                                CourseType::Undergraduate => 9,
+                                CourseType::Graduate => 10,
+                            }
                         } else {
                             8
                         }
