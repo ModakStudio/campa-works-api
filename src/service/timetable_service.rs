@@ -185,12 +185,12 @@ impl TimetableService {
         // Assign professors to courses in the new semester
         CourseAssignmentService::create_auto(conn, new_semester_id)?;
 
-        Self::create_auto_timetables(conn, new_semester_id)?;
+        Self::create_auto(conn, new_semester_id)?;
 
         Ok(())
     }
 
-    fn create_auto_timetables(conn: &mut PgConnection, semester_id: i64) -> Result<(), AppError> {
+    fn create_auto(conn: &mut PgConnection, semester_id: i64) -> Result<(), AppError> {
         let assignments = CourseAssignmentRepository::find_all(
             conn,
             &HashMap::from([("semester_id".to_string(), semester_id.to_string())]),
