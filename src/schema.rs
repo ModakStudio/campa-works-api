@@ -131,14 +131,6 @@ diesel::table! {
 }
 
 diesel::table! {
-    course_pool (id) {
-        id -> Int8,
-        professor_id -> Int8,
-        master_course_id -> Int8,
-    }
-}
-
-diesel::table! {
     course_preference (id) {
         id -> Int8,
         professor_id -> Int8,
@@ -293,8 +285,6 @@ diesel::joinable!(course_curriculum -> curriculum (curriculum_id));
 diesel::joinable!(course_curriculum -> master_course (master_course_id));
 diesel::joinable!(course_facility -> facility (facility_id));
 diesel::joinable!(course_facility -> master_course (master_course_id));
-diesel::joinable!(course_pool -> master_course (master_course_id));
-diesel::joinable!(course_pool -> professor (professor_id));
 diesel::joinable!(course_preference -> course (course_id));
 diesel::joinable!(course_preference -> professor (professor_id));
 diesel::joinable!(course_preference_bookmark -> master_course (master_course_id));
@@ -319,7 +309,6 @@ diesel::allow_tables_to_appear_in_same_query!(
     course_assignment,
     course_curriculum,
     course_facility,
-    course_pool,
     course_preference,
     course_preference_bookmark,
     curriculum,

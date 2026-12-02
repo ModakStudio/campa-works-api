@@ -293,29 +293,6 @@ CREATE TABLE course (
 
 
 /* ============================================================
-   COURSE POOL
-============================================================ */
-
-CREATE TABLE course_pool (
-    id BIGSERIAL PRIMARY KEY,
-
-    professor_id BIGINT NOT NULL,
-    master_course_id BIGINT NOT NULL,
-
-    CONSTRAINT course_pool_professor_master_course_unique
-        UNIQUE (professor_id, master_course_id),
-
-    CONSTRAINT course_pool_professor_id_fkey
-        FOREIGN KEY (professor_id)
-        REFERENCES professor(id),
-
-    CONSTRAINT course_pool_master_course_id_fkey
-        FOREIGN KEY (master_course_id)
-        REFERENCES master_course(id)
-);
-
-
-/* ============================================================
    COURSE PREFERENCE
 ============================================================ */
 
@@ -562,9 +539,6 @@ CREATE INDEX curriculum_major_id_idx
 
 CREATE INDEX course_curriculum_curriculum_id_idx
     ON course_curriculum (curriculum_id);
-
-CREATE INDEX course_pool_master_course_id_idx
-    ON course_pool (master_course_id);
 
 CREATE INDEX course_preference_course_id_idx
     ON course_preference (course_id);
