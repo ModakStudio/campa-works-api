@@ -12,7 +12,6 @@ use crate::{
     },
     repository::{
         course_assignment_repository::CourseAssignmentRepository,
-        course_curriculum_repository::CourseCurriculumRepository,
         course_pool_repository::CoursePoolRepository,
         course_preference_repository::CoursePreferenceRepository,
         professor_quota_repository::ProfessorQuotaRepository,
@@ -45,18 +44,10 @@ fn init_hungarian_matrix(
                 {
                     Some((course_preference, _, _, _, _, _, _, _, _)) => course_preference.priority,
                     None => {
-                        let master_course_id = CourseCurriculumRepository::find_by_id(
-                            conn,
-                            course.course_curriculum_id,
-                        )
-                        .map_err(|_| AppError::DatabaseError)?
-                        .1
-                        .id;
-
                         if CoursePoolRepository::find_by_professor_id_and_master_course_id(
                             conn,
                             professor.id,
-                            master_course_id,
+                            master_course.id,
                         )
                         .map_err(|_| AppError::DatabaseError)?
                         .is_empty()
