@@ -20,6 +20,12 @@ use crate::{
     },
 };
 
+/// Evaluates the cost of assigning a professor to a course for the Hungarian algorithm.
+///
+/// The cost is based on the professor's saved preference for the course,
+/// whether they were previously assigned to the same master course,
+/// and the course's type and category.
+/// Returns `AppError::DatabaseError` if a database lookup fails.
 fn eval_hungarian_value(
     conn: &mut PgConnection,
     professor: &Professor,
