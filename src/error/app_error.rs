@@ -41,10 +41,6 @@ pub enum AppError {
     CourseNotFound,
     #[error("Course already exists")]
     CourseAlreadyExists,
-    #[error("Course pool already exists")]
-    CoursePoolAlreadyExists,
-    #[error("Course pool not found")]
-    CoursePoolNotFound,
     #[error("Course preference already exists")]
     CoursePreferenceAlreadyExists,
     #[error("Course preference not found")]
@@ -116,8 +112,6 @@ impl IntoResponse for AppError {
             AppError::MasterCourseAlreadyExists => StatusCode::CONFLICT,
             AppError::CourseNotFound => StatusCode::NOT_FOUND,
             AppError::CourseAlreadyExists => StatusCode::CONFLICT,
-            AppError::CoursePoolAlreadyExists => StatusCode::CONFLICT,
-            AppError::CoursePoolNotFound => StatusCode::NOT_FOUND,
             AppError::CourseCurriculumNotFound => StatusCode::NOT_FOUND,
             AppError::CourseCurriculumAlreadyExists => StatusCode::CONFLICT,
             AppError::CoursePreferenceAlreadyExists => StatusCode::CONFLICT,
